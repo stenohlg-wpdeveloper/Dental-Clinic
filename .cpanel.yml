@@ -1,0 +1,5 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/bandhudh/dental.bandhudhanmisra.site/
+    - /bin/cp -R ./index.html $DEPLOYPATH
