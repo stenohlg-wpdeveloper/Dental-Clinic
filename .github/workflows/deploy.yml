@@ -1,0 +1,50 @@
+name: Deploy to cPanel
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull latest commit into cPanel repository
+        run: |
+          curl -sS -k --request POST \
+            "https://${CPANEL_HOST}/execute/VersionControl/update" \
+            -H "Authorization: cpanel ${CPANEL_USER}:${CPANEL_TOKEN}" \
+            --data-urlencode "repository_root=${CPANEL_REPO_PATH}" \
+            -o update_response.json
+          echo "----- update response -----"
+          cat update_response.json
+          echo ""
+          if ! grep -q '"status":1' update_response.json; then
+            echo "::error::VersionControl/update did not report status:1 — see response above"
+            exit 1
+          fi
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
+          CPANEL_REPO_PATH: ${{ secrets.CPANEL_REPO_PATH }}
+
+      - name: Deploy latest commit on cPanel
+        run: |
+          curl -sS -k --request POST \
+            "https://${CPANEL_HOST}/execute/VersionControlDeployment/create" \
+            -H "Authorization: cpanel ${CPANEL_USER}:${CPANEL_TOKEN}" \
+            --data-urlencode "repository_root=${CPANEL_REPO_PATH}" \
+            --data-urlencode "sha=${GITHUB_SHA}" \
+            -o deploy_response.json
+          echo "----- deploy response -----"
+          cat deploy_response.json
+          echo ""
+          if ! grep -q '"status":1' deploy_response.json; then
+            echo "::error::VersionControlDeployment/create did not report status:1 — see response above"
+            exit 1
+          fi
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
+          CPANEL_REPO_PATH: ${{ secrets.CPANEL_REPO_PATH }}
